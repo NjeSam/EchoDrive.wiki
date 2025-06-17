@@ -1,81 +1,85 @@
-EchoDrive uporablja porazdeljeno arhitekturo, povezano prek omrežja ZeroTier VPN. Konfigurirati morate dve ločeni komponenti: **strežnik** (ki izvaja modele umetne inteligence in grafični uporabniški vmesnik) in **odjemalec** (ki zajame zvok).
+# Navodila za namestitev in prijavo
 
-### 1. korak: Klonirajte repozitorij projektov
+EchoDrive je večkomponentni sistem. Ta priročnik zajema nastavitev odjemalca, strežnika in zahtevanih storitev.
 
-Na **obeh** strežniških in odjemalskih računalnikih odprite terminal ali ukazni poziv in klonirajte repozitorij:
+### **1. korak: Predpogoji**
 
+1. **Poverilnice za Spotify API:**
+* Pojdite na [Nadzorno ploščo za razvijalce Spotify](https://developer.spotify.com/dashboard/).
+* Ustvarite novo aplikacijo.
+* Zapišite si **Client ID** in **Client Secret**.
+* Pojdite na »Edit Settings« in dodajte `http://127.0.0.1:8000/callback` kot URI za preusmeritev.
+
+2. **Nastavitev ZeroTier:**
+* Namestite odjemalca ZeroTier One na strežnik in odjemalski računalnik.
+* Ustvarite zasebno omrežje na nadzorni plošči ZeroTier.
+* Naj se oba računalnika pridružita omrežju in ju avtorizirajte. Zapišite si **IP-naslov strežnika ZeroTier**.
+3. **MQTT Broker:**
+* Namestite in zaženite MQTT posrednika (kot je Mosquitto) na strežniškem računalniku ali drugem dostopnem računalniku. Prepričajte se, da je dosegljiv prek omrežja ZeroTier.
+
+### **2. korak: Kloniranje repozitorija in namestitev odvisnosti**
+
+Izvedite ta dejanja na **strežniških** in odjemalskih računalnikih.
+
+1. Klonirajte repozitorij:
 ```bash
 git clone https://github.com/Djordje04/EchoDrive.git
 cd EchoDrive
 ```
-
-### 2. korak: Konfigurirajte omrežje ZeroTier VPN
-
-Ta korak ustvari varno, zasebno omrežje za komunikacijo med odjemalcem in strežnikom prek interneta.
-
-1. **Namestite ZeroTier:** Na **obeh** računalnikih prenesite in namestite odjemalca ZeroTier One z uradnega [spletnega mesta ZeroTier](https://www.zerotier.com/download/).
-
-2. **Pridružite se omrežju:** Na **obeh** računalnikih odprite terminal (Linux/macOS) ali PowerShell kot skrbnik (Windows) in se pridružite omrežju ZeroTier vašega projekta. **Zamenjajte `[VAŠ_ID_OMREŽJA]` z dejanskim 16-mestnim ID-jem omrežja.**
+2. Namestite knjižnice Python:
 ```bash
-zerotier-cli join [VAŠ_ID_OMREŽJA]
+pip install numpy librosa tensorflow scikit-learn paho-mqtt sounddevice scipy pillow spotipy
 ```
 
-3. **Pooblastite naprave:** Pojdite na [nadzorno ploščo ZeroTier Central](https://my.zerotier.com/). Za vaše omrežje boste videli dve novi napravi. Označite polje v stolpcu »Pooblastilo?« za obe napravi, da ju pooblastite.
+### **Korak 3: Posodobite kodo s svojimi poverilnicami**
 
-4. **Preverite povezavo:** Na nadzorni plošči ZeroTier si oglejte »upravljane IP-naslove«, dodeljene vašemu strežniku in odjemalskemu računalniku. Na odjemalskem računalniku poskusite `ping` IP-naslovu ZeroTier strežniškega računalnika, da potrdite, da lahko komunicirata.
-
-### 3. korak: Namestitev odvisnosti
-
-1. Na **obeh** računalnikih ustvarite novo datoteko z imenom `requirements.txt` v mapi `EchoDrive`.
-
-2. Kopirajte in prilepite naslednje besedilo v to datoteko:
+1. **Na strežniškem računalniku** odprite datoteko `vse_gui.py` in zamenjajte poverilnice za Spotify s svojimi:
+```python
+sp = spotipy.Spotify(auth_manager=SpotifyOAuth(
+client_id="YOUR_CLIENT_ID_HERE",
+client_secret="YOUR_CLIENT_SECRET_HERE",
+redirect_uri="http://127.0.0.1:8000/callback",
+scope="user-modify-playback-state user-read-playback-state"
+))
 ```
-numpy
-librosa
-tensorflow
-scikit-learn
-paho-mqtt
-sounddevice
-scipy
-PyQt5
+2. **Na odjemalskem računalniku** odprite `sender.py` in se prepričajte, da je `MQTT_BROKER_ZT_IP` nastavljen na IP naslov vašega strežnika ZeroTier.
+3. **Na strežniškem računalniku** odprite `reciever.py` in se prepričajte, da je `MQTT_BROKER_ZT_IP` nastavljen na IP naslov vašega strežnika.
+
+### **4. korak: Usposabljanje modelov umetne inteligence (strežniški računalnik)**
+
+Oba modela morate usposobiti z uporabo lastnih glasovnih podatkov.
+
+1. **Priprava zvočnih podatkov:** Datoteki `.wav` shranite v mapo z imenom `wav_commands`. Datoteke morajo biti poimenovane glede na govorca, na primer: `TURN ON THE RADIO DJORDJE 1.wav`, `TURN ON THE RADIO LAN 1.wav` itd.
+
+2. **Učenje modela ukaza (`keras_model.h5`):**
+* Zaženite učni skript: `python neuronska_projekt.py`
+* Ko ste pozvani, vnesite `1` za začetek učenja.
+
+3. **Učenje modela govorca (`govornik_model.h5`):**
+* Zaženite učni skript: `python neuronska_barve.py`
+* Ko ste pozvani, vnesite `1` za začetek učenja.
+
+### **Korak 5: Zagon celotne aplikacije**
+
+To zahteva zagon treh ločenih skript.
+
+1. **Na strežniškem računalniku (Terminal 1):** Zaženite avdio sprejemnik. Ta skript bo poslušal dohodni zvok in ga shranil.
+```bash
+python reciever.py
 ```
-
-3. Na **obeh** računalnikih zaženite v terminalu naslednji ukaz, da namestite vse potrebne knjižnice:
+2. **Na odjemalskem računalniku (Terminal 2):** Zaženite grafični uporabniški vmesnik sender. To je aplikacija, ki jo uporablja gonilnik.
 ```bash
-pip install -r requirements.txt
-``````
-
-### 4. korak: Usposabljanje modelov umetne inteligence (strežniški računalnik)
-
-Preden zaženete aplikacijo, morate usposobiti modele na **strežniškem računalniku**.
-
-1. **Usposobite model prepoznavanja ukazov:** Ta model se nauči razumeti splošne ukaze.
-```bash
-python neuronska_projekat.py
+python sender.py
 ```
-
-2. **Vpis pooblaščenega gonilnika (prepoznavanje govorca):** Ta model se nauči prepoznati vaš edinstven glas. Sledite vsem pozivom na zaslonu.
-```bash
-python neuronska_barve.py
-``````
-
-### Korak 5: Zagon EchoDrive
-
-1. **Zaženite strežnik:** Na strežniškem računalniku zaženite glavno aplikacijo. S tem se zažene poslušalnik MQTT in grafični uporabniški vmesnik.
+3. **Na strežniškem računalniku (Terminal 3):** Zaženite glavni grafični uporabniški vmesnik aplikacije.
 ```bash
 python vse_gui.py
 ```
 
-2. **Zaženite odjemalca:** Na odjemalskem računalniku (tistem z mikrofonom) zaženite skript pošiljatelja. **Pomembno:** Morda boste morali ta skript urediti, da bo za povezavo MQTT uporabljal **IP-naslov strežnika ZeroTier**.
-```bash
-# Preverite ime skripta pošiljatelja na strani odjemalca.
-python sender.py
-``````
+### **Korak 6: Kako uporabljati (potek dela)**
 
-### Korak 6: Prijava in uporaba sistema
-
-"Prijava" v EchoDrive se izvede z vašim glasom.
-
-1. Prepričajte se, da se tako strežniški kot odjemalski skript izvajata in sta povezana prek ZeroTier.
-2. Izgovorite aktivacijski ukaz: `AI ON`.
-3. Sistem je zdaj aktiven. Model prepoznavanja govorca bo obdelal ukaze le, če prepozna vaš predhodno vpisan glas. Zdaj lahko uporabite druge funkcionalne ukaze.
+1. Na odjemalskem računalniku kliknite gumb **»Record & Send (3s)«** in izgovorite ukaz.
+2. Skript `reciever.py` na strežniku bo shranil zvok kot `received_audio_files/temp_file.wav`.
+3. V glavnem grafičnem uporabniškem vmesniku (`vse_gui.py`) na strežniku kliknite gumb **»Izberi WAV datoteko«**.
+4. Pomaknite se do mape `received_audio_files` in izberite `temp_file.wav`.
+5. Grafični uporabniški vmesnik se bo posodobil, prikazal prepoznanega govorca in ukaz ter izvedel ustrezno dejanje (npr. predvajanje glasbe Spotify).
