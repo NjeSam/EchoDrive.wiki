@@ -1,29 +1,27 @@
-Ta razdelek opisuje tehnično izvedbo ključnih funkcij EchoDrive.
+Ta razdelek opisuje tehnično izvedbo ključnih komponent EchoDrive.
 
 ### 1. Funkcija: Model prepoznavanja glasovnih ukazov
-
-* **Namen izvedbe:** Razumevanje fiksnega nabora ukazov (npr. »Vklopi radio«), ki jih izgovori kateri koli pooblaščeni uporabnik. Ta model se osredotoča na to, *kaj* je rečeno, ne na to, *kdo* je to rekel.
+* **Namen izvedbe:** Razvrstitev govorjenega zvočnega ukaza v eno od 12 vnaprej določenih kategorij. Ta model je učen s skriptom `neuronska_projekt.py`.
 * **Metoda izvedbe:**
-* **Tehnologija:** Model globokega učenja Keras/TensorFlow.
-* **Arhitektura:** Uporablja se konvolucijska nevronska mreža (CNN). Zvočni ukazi so predhodno obdelani v 2D spektrograme (vizualna predstavitev frekvence zvoka skozi čas).
-* **Potek dela:** Slike spektrogramov se vnesejo v CNN, ki je bil usposobljen za njihovo razvrščanje v eno od vnaprej določenih kategorij ukazov (npr. »povečaj_glasnost«, »vklop_zvoka«). Model (`neuronska_projekat.py`) napove, kateri ukaz je bil izrečen.
+* **Tehnologija:** Konvolucijska nevronska mreža (CNN) TensorFlow/Keras.
+* **Potek dela:** Skript vzame surove datoteke `.wav` iz imenika `wav_commands`, uporabi povečanje podatkov (premik višine tona, časovno raztezanje, dodajanje šuma) za povečanje robustnosti in jih pretvori v Melove spektrograme. Ti spektrogrami se uporabljajo za učenje CNN. Končni učen model je shranjen kot `keras_model.h5`.
 
 ### 2. Funkcija: Model prepoznavanja govorca
-
-* **Namen implementacije:** Deluje kot varnostna plast, ki zagotavlja, da se EchoDrive odziva le na ukaze predhodno vpisanega, pooblaščenega voznika.
+* **Namen implementacije:** Prepoznati, ali je govorec eden od pooblaščenih uporabnikov (`DJORDJE`, `LAN`, `NJEGOS`). To zagotavlja plast varnosti. Model je usposobljen s skriptom `neuronska_barve.py`.
 * **Metoda implementacije:**
-* **Tehnologija:** Model globokega učenja Keras/TensorFlow.
-* **Arhitektura:** Uporablja se ločen CNN, usposobljen na edinstvenih značilnostih (glasovnem odtisu) glasu določenega uporabnika.
-* **Potek dela:** Med vpisom (`neuronska_barve.py`) se zvočni vzorci uporabnika pretvorijo v spektrograme in se uporabijo za učenje modela. Med delovanjem ta model najprej preveri dohodni glasovni ukaz. Če glas razvrsti kot "pooblaščen", se ukaz posreduje modelu glasovnih ukazov. V nasprotnem primeru se prezre.
+* **Tehnologija:** TensorFlow/Keras CNN.
+* **Potek dela:** Skript obdeluje datoteke `.wav`, poimenovane z imenom določenega govorca. Generira Melove spektrograme in jih uporabi za učenje CNN za razvrščanje glasovnih odtisov. Končni model je shranjen kot `govornik_model.h5`. Logika napovedovanja vključuje prag zaupanja in meje za razvrščanje neznanih govorcev kot "NEPOZNATO".
 
-### 3. Funkcija: Porazdeljen sistem prek ZeroTier in MQTT
-
-* **Namen izvedbe:** Ločiti nalogo zajemanja zvoka (lahka rešitev) od naloge obdelave z umetno inteligenco (računalniško zahtevna) in omogočiti varno komunikacijo prek katere koli internetne povezave.
-* **Način izvedbe:**
-* **Tehnologija:** Sistem uporablja odjemalca za virtualno omrežje **ZeroTier** in knjižnico **Paho-MQTT**.
+### 3. Funkcija: Porazdeljen prenos zvoka
+* **Namen implementacije:** Ločiti lahko nalogo zajemanja zvoka od naloge obdelave z umetno inteligenco, ki zahteva veliko virov, kar jim omogoča delovanje na različnih računalnikih.
+* **Metoda implementacije:**
+* **Tehnologija:** Sistem uporablja **ZeroTier VPN** za varno omrežje, **MQTT posrednika** za sporočanje in Python knjižnico **Paho-MQTT**.
 * **Potek dela:**
-1. **Omrežna plast:** Tako odjemalski kot strežniški računalnik se najprej povežeta z zasebnim virtualnim omrežjem z uporabo odjemalca ZeroTier. To zagotavlja stabilen in varen naslov IP za vsak računalnik, ne glede na njegovo fizično lokacijo.
-2. **Zajem zvoka:** Skript `sender.py` na odjemalskem računalniku zajame zvok iz mikrofona.
-3. **Sporočanje:** Ti zvočni podatki so objavljeni v temi MQTT (npr. `echodrive/audio`). Odjemalec je konfiguriran tako, da to sporočilo pošlje na IP-naslov strežnika ZeroTier.
-4. **Obdelava:** Glavna aplikacija `vse_gui.py` na strežniškem računalniku se naroči na temo MQTT. Ko prejme zvočne podatke, jih obdela z modeli umetne inteligence.
-5. **Povratne informacije:** Po uspešnem prepoznavanju ukaza strežniški skript sproži funkcijo za posodobitev grafičnega uporabniškega vmesnika PyQt5 in zagotovi vizualne povratne informacije.
+1. **Odjemalec (`sender.py`):** Preprost grafični uporabniški vmesnik `tkinter` posname 3-sekundni zvočni posnetek z uporabo `sounddevice`. Nato objavi surove zvočne bajte v temi MQTT `audio/files/new`.
+2. **Strežnik (`reciever.py`):** Python skript brez glave se naroči na temo `audio/files/new`. Po prejemu sporočila zapiše koristni tovor (zvočne bajte) v lokalno datoteko: `received_audio_files/temp_file.wav` in prepiše prejšnjo.
+
+### 4. Funkcija: Glavni grafični uporabniški vmesnik in logika aplikacije
+* **Namen implementacije:** Zagotoviti osrednji uporabniški vmesnik za obdelavo zvočnih datotek in nadzor funkcij vozila. To ureja `vse_gui.py`.
+* **Metoda implementacije:**
+* **Tehnologija:** `tkinter` za grafični uporabniški vmesnik, `Pillow` za prikaz slik/GIF-ov in `spotipy` za komunikacijo s Spotify API-jem.
+* **Potek dela:** Grafični uporabniški vmesnik ni neposredno povezan s sprejemnikom MQTT. Uporabnik mora ročno sprožiti pogovorno okno datoteke, da izbere datoteko `.wav`, ki jo je shranil skript `reciever.py`. Ko je datoteka naložena, grafični uporabniški vmesnik pokliče funkcije za nalaganje modelov govorca in ukazov, izvede napovedi in posodobi oznake. Če je zaznan veljaven ukaz prepoznanega govorca, medtem ko je AI "ON", izvede ustrezno dejanje. Na primer, pokliče `sp.next_track()` za nadzor Spotifyja ali `webbrowser.open("https://www.google.com/maps")` za navigacijo.
