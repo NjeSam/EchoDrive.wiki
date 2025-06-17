@@ -1,5 +1,3 @@
-# Navodila za namestitev in prijavo
-
 EchoDrive je večkomponentni sistem. Ta priročnik zajema nastavitev odjemalca, strežnika in zahtevanih storitev.
 
 ### **1. korak: Predpogoji**
