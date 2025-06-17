@@ -1,40 +1,46 @@
-Tukaj je pet najpogostejših načinov uporabe EchoDrive.
+Osnovni potek dela za vsak primer uporabe vključuje tri korake: pošiljanje zvoka iz odjemalca, njegov prejem na strežniku in obdelavo z glavnim grafičnim uporabniškim vmesnikom.
 
-### 1. Registracija glasu novega voznika
-* **Kaj želi uporabnik storiti:** Avtorizirati novega voznika, da se bo sistem odzval na njegove glasovne ukaze.
+### 1. Avtorizacija glasu novega voznika
+* **Kaj želi uporabnik storiti:** Naučiti sistem prepoznati njegov glas, da lahko izvaja njegove ukaze.
 * **Koraki implementacije:**
-1. Na strežniškem računalniku se v terminalu pomaknite do imenika projekta.
-2. Zaženite skript za registracijo glasu: `python neuronska_barve.py`.
-3. Sledite navodilom na zaslonu, ki bodo uporabnika pozvala, naj izgovori vrsto fraz, da zajame svoj edinstven glasovni odtis.
-4. Počakajte, da skript potrdi, da je bil model uspešno naučen in shranjen.
-* **Rezultat:** Sistem ima zdaj glasovni odtis za novega voznika. Glavna aplikacija bo lahko preverila njegovo identiteto, preden bo sprejela ukaze.
+1. Datoteke `.wav`, ki vsebujejo glas novega voznika, postavite v mapo `wav_commands`. Imena datotek morajo vsebovati ime voznika (npr. `POVIŠAJ GLASNOST NJEGOS.wav`).
 
-### 2. Vklop klimatske naprave
-* **Kaj želi uporabnik storiti:** Ohladiti kabino avtomobila, ne da bi pri tem spustil roke z volana.
-* **Koraki implementacije:**
-1. Prepričajte se, da se aplikacije strežnika EchoDrive (`vse_gui.py`) in odjemalca (`sender.py`) izvajajo in so povezane prek ZeroTier.
-2. Če je sistem izklopljen, recite `AI ON`.
-3. Ko je sistem aktiven, recite `TURN ON THE CLIMAT CONDITIONER`.
-* **Rezultat:** Grafični uporabniški vmesnik se bo vizualno posodobil in prikazal, da je klimatska naprava zdaj aktivna.
+2. Na strežniškem računalniku odprite terminal in zaženite skript za učenje prepoznavanja govorca: `python neuronska_barve.py`.
 
-### 3. Upravljanje glasnosti radia
-* **Kaj želi uporabnik storiti:** Prilagodite glasnost glasbe med vožnjo.
-* **Koraki implementacije:**
-1. Prepričajte se, da se aplikacije EchoDrive izvajajo in da je umetna inteligenca vklopljena.
-2. Za povečanje glasnosti recite `TURN THE VOLUME`.
-3. Za zmanjšanje glasnosti recite `TURN THE VOLUME`.
-* **Rezultat:** Glasnost radia se ustrezno prilagodi. Grafični uporabniški vmesnik prikazuje novo raven glasnosti.
+3. Ko ste pozvani, vnesite `1` za začetek učenja.
 
-### 4. Izklop radia
-* **Kaj želi uporabnik storiti:** Hitro utišajte radio, da se lahko pogovori s sopotnikom ali osredotoči na prometno situacijo.
-* **Koraki implementacije:**
-1. Prepričajte se, da aplikacije EchoDrive delujejo in da je umetna inteligenca vklopljena.
-2. Izgovorite »IZKLJUČI ZVOK RADIA«.
-* **Rezultat:** Zvok radia je izklopljen in grafični uporabniški vmesnik prikaže ikono »Izklopljeno«.
+4. Počakajte, da skript potrdi, da je bil model (`govornik_model.h5`) uspešno shranjen.
+* **Rezultat:** Sistem je zdaj usposobljen za prepoznavanje glasu novega voznika.
 
-### 5. Aktiviranje navigacije
-* **Kaj želi uporabnik storiti:** Prikličite navigacijski zemljevid, da si ogledate svojo pot.
+### 2. Predvajanje glasbe na Spotifyju
+* **Kaj želi uporabnik storiti:** Med vožnjo začeti prostoročno predvajati glasbo.
 * **Koraki implementacije:**
-1. Prepričajte se, da aplikacije EchoDrive delujejo in da je umetna inteligenca vklopljena.
-2. Izgovorite »VKLOPITE NAVIGACIJO«.
-* **Rezultat:** Grafični uporabniški vmesnik preklopi na navigacijski pogled in prikaže zemljevid.
+1. V odjemalski aplikaciji (`sender.py`) pritisnite **"Posnemi in pošlji"**.
+2. Izgovorite ukaz: `VKLOPI RADIO`.
+3. V strežniški aplikaciji (`vse_gui.py`) kliknite **"Izberi datoteko WAV"**.
+4. Odprite datoteko `received_audio_files/temp_file.wav`.
+* **Rezultat:** Če je govorec prepoznan in je umetna inteligenca VKLOPLJENA, bo Spotify začel predvajati glasbo. Grafični uporabniški vmesnik se bo posodobil in prikazal prepoznani ukaz.
+
+### 3. Preskok na naslednjo skladbo
+* **Kaj želi uporabnik storiti:** Spremeniti trenutno predvajano skladbo na Spotifyju.
+* **Koraki implementacije:**
+1. V odjemalski aplikaciji (`sender.py`) pritisnite **"Snemaj in pošlji"**.
+2. Izgovorite ukaz: `PREKLOP RADIO POSTAJE`.
+3. V strežniški aplikaciji (`vse_gui.py`) kliknite **"Izberi datoteko WAV"** in odprite `temp_file.wav`.
+* **Rezultat:** Spotify preskoči na naslednjo skladbo v čakalni vrsti ali na seznamu predvajanja.
+
+### 4. Prilagajanje glasnosti glasbe
+* **Kaj želi uporabnik storiti:** Povečati ali zmanjšati glasnost glasbe.
+* **Koraki implementacije:**
+1. V odjemalski aplikaciji (`sender.py`) pritisnite **"Snemaj in pošlji"**.
+2. Izgovorite ukaz: `POVIŠAJ GLASNOST` ali `ZMANJŠAJ GLASNOST`.
+3. V strežniški aplikaciji (`vse_gui.py`) kliknite **»Izberi datoteko WAV«** in odprite `temp_file.wav`.
+* **Rezultat:** Glasnost predvajanja Spotifyja se poveča ali zmanjša za 15 %.
+
+### 5. Odpiranje navigacije
+* **Kaj želi uporabnik storiti:** Pridobiti navodila, ne da bi umaknil roke z volana.
+* **Koraki implementacije:**
+1. V odjemalski aplikaciji (`sender.py`) pritisnite **»Posnemi in pošlji«**.
+2. Izgovorite ukaz: `VKLOPI NAVIGACIJO`.
+3. V strežniški aplikaciji (`vse_gui.py`) kliknite **»Izberi datoteko WAV«** in odprite `temp_file.wav`.
+* **Rezultat:** Odpre se nov zavihek spletnega brskalnika na `https://www.google.com/maps`.
