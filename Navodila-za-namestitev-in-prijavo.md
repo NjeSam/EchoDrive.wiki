@@ -1,5 +1,3 @@
-# Navodila za namestitev in prijavo
-
 EchoDrive uporablja porazdeljeno arhitekturo, povezano prek omrežja ZeroTier VPN. Konfigurirati morate dve ločeni komponenti: **strežnik** (ki izvaja modele umetne inteligence in grafični uporabniški vmesnik) in **odjemalec** (ki zajame zvok).
 
 ### 1. korak: Klonirajte repozitorij projektov
