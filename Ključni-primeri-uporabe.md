@@ -1,5 +1,3 @@
-# Ključni primeri uporabe
-
 Tukaj je pet najpogostejših načinov uporabe EchoDrive.
 
 ### 1. Registracija glasu novega voznika
