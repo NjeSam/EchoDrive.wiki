@@ -36,10 +36,10 @@ Sistem mora biti sposoben prepoznati in izvesti naslednje glasovne ukaze poobla≈
 * `TURN OFF THE AIR CONDITIONER`
 
 **Upravljanje glasbe Spotify:**
-* `TURN ON THE RADIO` (Plays Spotify)
-* `TURN OFF THE RADIO` (Pauses Spotify)
-* `SWITCH THE RADIO STATION` (Skips to the next track)
-* `MUTE THE RADIO` (Sets volume to 0)
+* `TURN ON THE RADIO` (Predvaja Spotify)
+* `TURN OFF THE RADIO` (Ustavi Spotify)
+* `SWITCH THE RADIO STATION` (Preskoƒçi na naslednjo skladbo)
+* `MUTE THE RADIO` (Nastavi glasnost na 0)
 * `TURN UP THE VOLUME`
 * `TURN DOWN THE VOLUME`
 
