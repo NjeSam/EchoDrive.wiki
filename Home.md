@@ -3,16 +3,22 @@
 ## 1. Uvod
 
 ### 1.1 Namen projekta
-Projekt EchoDrive je sistem za kabino z glasovnim upravljanjem za avtomobile. Njegov glavni namen je izboljšati varnost voznikov, saj uporabnikom omogoča upravljanje ključnih funkcij vozila – kot so klimatska naprava, radio in navigacija – z uporabo glasovnih ukazov. To zmanjšuje motnje in vozniku omogoča, da ima roke na volanu in oči na cesti.
+Projekt EchoDrive je sistem za kabino avtomobilov z glasovnim upravljanjem. Njegov glavni namen je izboljšati varnost voznikov, saj uporabnikom omogoča upravljanje ključnih funkcij vozila – kot so klimatska naprava, predvajanje glasbe Spotify in spletna navigacija – z glasovnimi ukazi. To zmanjšuje motnje in vozniku omogoča, da ima roke na volanu in oči na cesti.
 
 ### 1.2 Uporabniške skupine in potrebe
-* **Uporabniška skupina:** Dnevni vozniki in vozniki na dolge razdalje.
-* **Potrebe:** Ti uporabniki potrebujejo varen in intuitiven način interakcije z infozabavnimi in komfortnimi sistemi avtomobila, ne da bi pri tem odvrnili pozornost od vožnje. Igranje z zasloni na dotik ali fizičnimi gumbi je lahko moteče in nevarno. EchoDrive obravnava potrebo po prostoročnem sistemu za upravljanje, ki ohranja pozornost.
+* **Uporabniška skupina:** Dnevni vozniki in vozniki, ki uporabljajo Spotify za zabavo v avtomobilu.
+* **Potrebe:** Ti uporabniki potrebujejo varen in prostoročni način za interakcijo s sistemi svojega avtomobila, ne da bi pri tem preusmerjali pozornost z vožnje. Projekt obravnava potrebo po glasovno aktiviranem vmesniku, ki lahko razlikuje pooblaščene voznike in zanesljivo izvaja ukaze.
 
 ### 1.3 Opis rešitve
-EchoDrive je porazdeljena aplikacija, ki uporablja strojno učenje za prepoznavanje glasovnih ukazov in pooblaščenih govorcev. Sistem deluje prek varnega omrežja **ZeroTier VPN**, kar omogoča prilagodljivo in oddaljeno komunikacijo med komponentami.
+EchoDrive je porazdeljena aplikacija, ki uporablja strojno učenje in posrednika za sporočanje MQTT za obdelavo glasovnih ukazov. Odjemalska aplikacija (`sender.py`) posname voznikov glas in pošlje zvočno datoteko prek **ZeroTier VPN** na strežnik. Sprejemni skript (`reciever.py`) na strežniku shrani ta zvok.
 
-Odjemalska komponenta zajame voznikov glas in ga prek posrednika sporočil MQTT pošlje strežniku v obdelavo. Strežnik uporablja dva različna modela Keras: enega za preverjanje identitete govorca in drugega za interpretacijo ukaza. Po uspešnem prepoznavanju sistem izvede ustrezno funkcijo, ki je vizualno potrjena na grafičnem uporabniškem vmesniku.
+Glavna grafična aplikacija (`vse_gui.py`) se nato uporabi za nalaganje prejete zvočne datoteke. Zvok obdeluje z uporabo dveh različnih modelov Keras:
+
+1. Model prepoznavanja govorca za preverjanje identitete voznika.
+
+2. Model prepoznavanja ukazov za interpretacijo ukaza.
+
+Po uspešnem prepoznavanju sistem izvede ustrezno funkcijo, kot je odpiranje Google Zemljevidov v spletnem brskalniku ali upravljanje predvajanja Spotify prek svojega API-ja.
 
 ---
 
@@ -22,28 +28,27 @@ Odjemalska komponenta zajame voznikov glas in ga prek posrednika sporočil MQTT 
 Sistem mora biti sposoben prepoznati in izvesti naslednje glasovne ukaze pooblaščenega uporabnika:
 
 **Nadzor sistema:**
-* `AI ON`: Aktivira sistem za prepoznavanje glasu.
-* `AI OFF`: Deaktivira sistem za prepoznavanje glasu.
+* `AI ON`: Aktivira sistem prepoznavanja glasu.
+* `AI OFF`: Deaktivira sistem prepoznavanja glasu.
 
 **Klimatska naprava:**
-* `VKLOP KLIMATSKE NAPRAVE`
-* `IZKLOP KLIMATSKE NAPRAVE`
+* `TURN ON THE AIR CONDITIONER`
+* `TURN OFF THE AIR CONDITIONER`
 
-**Upravljanje radia:**
-* `VKLOP RADIO`
-* `IZKLOP RADIO`
-* `PREKLOP RADIO POSTAJE`
-* `IZKLOP RADIO`
-* `ZMANJŠAJ GLASNOST`
+**Upravljanje glasbe Spotify:**
+* `TURN ON THE RADIO` (Plays Spotify)
+* `TURN OFF THE RADIO` (Pauses Spotify)
+* `SWITCH THE RADIO STATION` (Skips to the next track)
+* `MUTE THE RADIO` (Sets volume to 0)
+* `TURN UP THE VOLUME`
+* `TURN DOWN THE VOLUME`
 
 **Upravljanje navigacije:**
-* `VKLOP NAVIGACIJE`
-* `IZKLOP NAVIGACIJE`
+*   `TURN ON THE NAVIGATION`
+*   `TURN OFF THE NAVIGATION`
 
 ### 2.2 Sistemske zahteve
-* **Dva omrežno povezana računalnika/naprave:**
-* **Odjemalski računalnik (v avtomobilu):** Naprava z mikrofonom za zagon skripte za pošiljanje zvoka.
-* **Strežniški računalnik (obdelava):** Zmogljivejši stroj za zagon nevronskih mrež, posrednika MQTT in grafičnega uporabniškega vmesnika.
-* **Programska oprema:** Python 3.8+, Git, **ZeroTier One Client**.
-* **Operacijski sistem:** Windows, macOS ali Linux.
-* **Omrežje:** Internetna povezava v obeh napravah.
+* **Dva omrežno povezana računalnika/naprave:** Odjemalski računalnik in strežniški računalnik.
+* **Programska oprema:** Python 3.8+, Git, **odjemalec ZeroTier One**, posrednik MQTT (npr. Mosquitto).
+* **Račun Spotify:** Potreben je račun Spotify.
+* **Poverilnice za Spotify API:** Veljavna podatka `client_id` in `client_secret` iz nadzorne plošče za razvijalce Spotify.
