@@ -1,5 +1,3 @@
-# Dokumentacija razvitih funkcij
-
 Ta razdelek opisuje tehnično izvedbo ključnih funkcij EchoDrive.
 
 ### 1. Funkcija: Model prepoznavanja glasovnih ukazov
