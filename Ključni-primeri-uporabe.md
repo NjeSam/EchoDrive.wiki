@@ -3,7 +3,7 @@ Osnovni potek dela za vsak primer uporabe vključuje tri korake: pošiljanje zvo
 ### 1. Avtorizacija glasu novega voznika
 * **Kaj želi uporabnik storiti:** Naučiti sistem prepoznati njegov glas, da lahko izvaja njegove ukaze.
 * **Koraki implementacije:**
-1. Datoteke `.wav`, ki vsebujejo glas novega voznika, postavite v mapo `wav_commands`. Imena datotek morajo vsebovati ime voznika (npr. `POVIŠAJ GLASNOST NJEGOS.wav`).
+1. Datoteke `.wav`, ki vsebujejo glas novega voznika, postavite v mapo `wav_commands`. Imena datotek morajo vsebovati ime voznika (npr. `TURN UP THE VOLUME NJEGOS.wav`).
 
 2. Na strežniškem računalniku odprite terminal in zaženite skript za učenje prepoznavanja govorca: `python neuronska_barve.py`.
 
