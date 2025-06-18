@@ -1,27 +1,177 @@
-Ta razdelek opisuje tehnično izvedbo ključnih komponent EchoDrive.
+Ta razdelek podrobno opisuje tehnično izvedbo ključnih komponent projekta EchoDrive.
 
-### 1. Funkcija: Model prepoznavanja glasovnih ukazov
-* **Namen izvedbe:** Razvrstitev govorjenega zvočnega ukaza v eno od 12 vnaprej določenih kategorij. Ta model je učen s skriptom `neuronska_projekt.py`.
-* **Metoda izvedbe:**
-* **Tehnologija:** Konvolucijska nevronska mreža (CNN) TensorFlow/Keras.
-* **Potek dela:** Skript vzame surove datoteke `.wav` iz imenika `wav_commands`, uporabi povečanje podatkov (premik višine tona, časovno raztezanje, dodajanje šuma) za povečanje robustnosti in jih pretvori v Melove spektrograme. Ti spektrogrami se uporabljajo za učenje CNN. Končni učen model je shranjen kot `keras_model.h5`.
+## 1. Jedro sistema: Nevronske mreže in spektrogrami
 
-### 2. Funkcija: Model prepoznavanja govorca
-* **Namen implementacije:** Prepoznati, ali je govorec eden od pooblaščenih uporabnikov (`DJORDJE`, `LAN`, `NJEGOS`). To zagotavlja plast varnosti. Model je usposobljen s skriptom `neuronska_barve.py`.
-* **Metoda implementacije:**
-* **Tehnologija:** TensorFlow/Keras CNN.
-* **Potek dela:** Skript obdeluje datoteke `.wav`, poimenovane z imenom določenega govorca. Generira Melove spektrograme in jih uporabi za učenje CNN za razvrščanje glasovnih odtisov. Končni model je shranjen kot `govornik_model.h5`. Logika napovedovanja vključuje prag zaupanja in meje za razvrščanje neznanih govorcev kot "NEPOZNATO".
+Osrednja ideja našega sistema je pretvorba zvočnih podatkov v slikovno obliko, ki jo lahko obdelujejo konvolucijske nevronske mreže (CNN), specializirane za prepoznavanje vzorcev v slikah. To dosežemo z **Melovimi spektrogrami**.
 
-### 3. Funkcija: Porazdeljen prenos zvoka
-* **Namen implementacije:** Ločiti lahko nalogo zajemanja zvoka od naloge obdelave z umetno inteligenco, ki zahteva veliko virov, kar jim omogoča delovanje na različnih računalnikih.
-* **Metoda implementacije:**
-* **Tehnologija:** Sistem uporablja **ZeroTier VPN** za varno omrežje, **MQTT posrednika** za sporočanje in Python knjižnico **Paho-MQTT**.
-* **Potek dela:**
-1. **Odjemalec (`sender.py`):** Preprost grafični uporabniški vmesnik `tkinter` posname 3-sekundni zvočni posnetek z uporabo `sounddevice`. Nato objavi surove zvočne bajte v temi MQTT `audio/files/new`.
-2. **Strežnik (`reciever.py`):** Python skript brez glave se naroči na temo `audio/files/new`. Po prejemu sporočila zapiše koristni tovor (zvočne bajte) v lokalno datoteko: `received_audio_files/temp_file.wav` in prepiše prejšnjo.
+### Kaj je Melov spektrogram?
+Melov spektrogram je 2D vizualna predstavitev zvoka.
+*   **Os X** predstavlja čas.
+*   **Os Y** predstavlja frekvenco, prilagojeno Melovi lestvici, ki posnema človeško uho (bolj občutljivo na spremembe pri nižjih frekvencah).
+*   **Barvna intenzivnost** predstavlja amplitudo (glasnost) določene frekvence v določenem času.
 
-### 4. Funkcija: Glavni grafični uporabniški vmesnik in logika aplikacije
-* **Namen implementacije:** Zagotoviti osrednji uporabniški vmesnik za obdelavo zvočnih datotek in nadzor funkcij vozila. To ureja `vse_gui.py`.
-* **Metoda implementacije:**
-* **Tehnologija:** `tkinter` za grafični uporabniški vmesnik, `Pillow` za prikaz slik/GIF-ov in `spotipy` za komunikacijo s Spotify API-jem.
-* **Potek dela:** Grafični uporabniški vmesnik ni neposredno povezan s sprejemnikom MQTT. Uporabnik mora ročno sprožiti pogovorno okno datoteke, da izbere datoteko `.wav`, ki jo je shranil skript `reciever.py`. Ko je datoteka naložena, grafični uporabniški vmesnik pokliče funkcije za nalaganje modelov govorca in ukazov, izvede napovedi in posodobi oznake. Če je zaznan veljaven ukaz prepoznanega govorca, medtem ko je AI "ON", izvede ustrezno dejanje. Na primer, pokliče `sp.next_track()` za nadzor Spotifyja ali `webbrowser.open("https://www.google.com/maps")` za navigacijo.
+S pretvorbo `.wav` datoteke v spektrogram dejansko ustvarimo "sliko zvoka", ki jo nato lahko uporabimo za učenje naših modelov.
+
+![Primer Melovega spektrograma 1](images/spektrogram1.png)
+*Slika: Primer Melovega spektrograma za izgovorjeno besedo.*
+
+![Primer Melovega spektrograma 2](images/spektrogram2.png)
+*Slika: Primer Melovega spektrograma za izgovorjeno besedo.*
+
+![Primer Melovega spektrograma 3](images/spektrogram3.png)
+*Slika: Primer Melovega spektrograma za izgovorjeno besedo.*
+
+---
+
+## 2. Model za prepoznavanje ukazov (`neuronska_projekt.py`)
+
+*   **Namen:** Razvrstiti izgovorjen ukaz v eno od 12 kategorij (npr. "TURN ON THE RADIO").
+*   **Priprava podatkov:**
+    1.  **Avgmentacija podatkov:** Za vsako vhodno `.wav` datoteko se ustvari več različic z rahlimi spremembami (premik višine, časovno raztezanje, dodajanje šuma). To naredi model bolj robusten in manj občutljiv na motnje v realnem okolju.
+    2.  **Standardizacija dolžine:** Vsi zvočni posnetki so obrezani ali dopolnjeni na natanko 3 sekunde.
+    3.  **Generiranje spektrogramov:** Vsaka različica zvoka se pretvori v normaliziran Melov spektrogram.
+*   **Arhitektura modela:** Model je sekvenčni CNN, zgrajen v Kerasu:
+    *   **Vhodna plast:** `Conv2D` (32 filtrov) z aktivacijo ReLU, ki deluje kot prvi detektor osnovnih značilnosti (npr. robovi, preproste oblike) v spektrogramu. `BatchNormalization` stabilizira učenje.
+    *   **Skriti sloji:** Dva dodatna bloka `Conv2D` (64 in 128 filtrov) za učenje bolj kompleksnih vzorcev.
+    *   **Zmanjševanje dimenzionalnosti:** Po vsakem konvolucijskem sloju se uporabi `MaxPooling2D` za zmanjšanje velikosti slike, kar ohrani najpomembnejše značilnosti in zmanjša računsko zahtevnost.
+    *   **Regularizacija:** `Dropout` se uporablja po vsakem bloku za preprečevanje preprileganja (overfitting) z naključnim izklapljanjem nevronov med učenjem.
+    *   **Izravnava:** `Flatten` pretvori 2D matriko značilnosti v 1D vektor.
+    *   **Izhodna plast:** Dve `Dense` plasti delujeta kot klasifikator. Zadnja plast uporablja `softmax` aktivacijo, ki izračuna verjetnost za vsako od 12 kategorij ukazov.
+
+## 3. Model za prepoznavanje govorca (`neuronska_barve.py`)
+
+*   **Namen:** Identificirati, ali je govorec eden od pooblaščenih uporabnikov (`DJORDJE`, `LAN`, `NJEGOS`), in zavrniti neznane govorce.
+*   **Priprava podatkov:** Podobno kot pri ukazih, le da se oznake (labels) določijo na podlagi imena govorca v imenu datoteke.
+*   **Arhitektura modela:** Arhitektura je podobna modelu za ukaze, vendar nekoliko preprostejša, saj je naloga manj kompleksna. Prav tako uporablja `Conv2D`, `MaxPooling2D` in `Dropout` sloje.
+*   **Logika preverjanja:** Po napovedi modela se uporabi dodatna logika za varnost:
+    *   **Prag zaupanja (`CONFIDENCE_THRESHOLD`):** Najvišja verjetnost napovedi mora biti nad določenim pragom (npr. 0.6).
+    *   **Prag meje (`MARGIN_THRESHOLD`):** Razlika med verjetnostjo najboljše in druge najboljše napovedi mora biti dovolj velika.
+    *   Če kateri od teh pogojev ni izpolnjen, je govorec označen kot **"NEPOZNATO"**, tudi če je model podal napoved.
+
+---
+
+## 4. Porazdeljen prenos zvoka (MQTT)
+
+*   **Namen:** Ločiti lahko nalogo zajemanja zvoka od naloge obdelave z umetno inteligenco.
+*   **Tehnologija:** **ZeroTier VPN** za varno omrežje, **MQTT posrednik** za sporočanje in knjižnica **Paho-MQTT**.
+*   **Potek dela:**
+    1.  **Odjemalec (`sender.py`):** GUI z `tkinter` posname 3-sekundni zvočni posnetek in ga objavi na MQTT temo `audio/files/new`.
+    2.  **Sprejemnik (`reciever.py`):** Skript na strežniku se naroči na isto temo, sprejme zvočne bajte in jih shrani kot `received_audio_files/temp_file.wav`.
+
+---
+
+## 5. Glavni GUI in 3D Model
+
+### Glavni grafični uporabniški vmesnik (`vse_gui.py`)
+*   **Namen:** Zagotoviti osrednji vmesnik za obdelavo datotek in vizualni odziv.
+*   **Tehnologija:** `tkinter` za GUI, `Pillow` za prikaz slik/GIF-ov, `spotipy` za Spotify API.
+*   **Potek dela:** Uporabnik ročno naloži `.wav` datoteko. Aplikacija zažene oba modela, prikaže rezultate (ukaz in govorca) ter izvede dejanje (npr. `webbrowser.open("https://www.google.com/maps")`).
+
+![Glavni GUI aplikacije](images/app_gui.png)
+*Slika: Glavni uporabniški vmesnik aplikacije EchoDrive.*
+
+### 3D natisnjen nosilec za telefon (OpenSCAD)
+*   **Namen:** Za projekt smo oblikovali tudi fizično komponento – nosilec za telefon, ki se pritrdi na zračnik avtomobila. To omogoča stabilno namestitev naprave, na kateri teče odjemalska aplikacija `sender.py`.
+*   **Dizajn:** Model je parametričen in animiran v OpenSCAD. Vsebuje mehanizem s vzmetjo in vrtljivim zglobom.
+
+![Render 3D modela kot nima telefona](images/3d_model1.png)
+*Slika: Renderiran 3D model nosilca za telefon kot nima telefona*
+
+![Render 3D modela kot ima telefona](images/3d_model2.png)
+*Slika: Renderiran 3D model nosilca za telefon ima telefona*
+
+![Render notranjih komponent 3D modela](images/3d_model3.png)
+*Slika: Renderiran 3D model nosilca za telefon (notranje komponente)*
+
+*   **Koda modela:**
+    ```scad
+    w = 140;
+    h = 90; 
+    thickness = 10;
+    fillet = 5; 
+    hole_dia = 5; 
+    hole_rad = hole_dia/2;
+
+    $fn = 100;
+
+    animation_factor = ( 1 + cos(360 * $t)) / 2;
+    amplitude = 23.5;
+
+    coil_diameter = 2;
+    wire_diameter = 2;
+    num_coils = 12; 
+    min_height = 20.5;
+    max_height = 44; 
+    spring_height = min_height + (max_height - min_height) * animation_factor; 
+
+    coil_radius = coil_diameter / 2;
+    wire_radius = wire_diameter / 2;
+    total_twist = 360 * num_coils; 
+
+    module filleted_block() {
+        minkowski() {
+            cube([w, h, thickness], center = false);
+            sphere(r = fillet);
+        }
+    }
+    
+    // ... preostala koda modela ...
+    
+    color("Gold") {
+        bottom(); 
+        top_cap();
+        hook();
+    }
+
+    color("red") {
+        translate([60, 43.5 - amplitude * (1 - animation_factor), 5.001]) handle();
+        translate([120, 56.5 + amplitude * (1 - animation_factor), 5.001]) rotate() handle();
+    }
+
+    translate([90, 50, -4]) color("cyan") swivel();
+
+    translate([65 - amplitude * (1 - animation_factor), 25, 5.001]) color("indigo") lower_handle();
+    translate() rotate() color("white") spring();
+    ```
+
+---
+
+## 6. Primer kode za analizo spektrograma
+
+Ta skript prikazuje, kako lahko posamezno `.wav` datoteko naložimo, iz nje ustvarimo Melov spektrogram in ga prikažemo kot sliko z uporabo knjižnic `librosa` in `matplotlib`.
+
+```python
+import librosa
+import librosa.display
+import matplotlib.pyplot as plt
+import numpy as np
+
+def visualize_spectrogram(wav_path):
+    """
+    Naloži WAV datoteko, ustvari Melov spektrogram in ga prikaže.
+    """
+    try:
+        # Naloži zvočno datoteko
+        y, sr = librosa.load(wav_path, sr=22050)
+
+        # Ustvari Melov spektrogram
+        S = librosa.feature.melspectrogram(y=y, sr=sr, n_mels=128)
+
+        # Pretvorba v decibele (dB) za boljšo vizualizacijo
+        S_dB = librosa.power_to_db(S, ref=np.max)
+
+        # Prikaz spektrograma
+        plt.figure(figsize=(10, 4))
+        librosa.display.specshow(S_dB, sr=sr, x_axis='time', y_axis='mel')
+        plt.colorbar(format='%+2.0f dB')
+        plt.title(f'Mel Spectrogram za: {wav_path}')
+        plt.tight_layout()
+        plt.show()
+
+    except Exception as e:
+        print(f"Napaka pri obdelavi datoteke {wav_path}: {e}")
+
+# Primer uporabe:
+# Zamenjajte z dejansko potjo do ene od vaših WAV datotek
+# primer_datoteke = 'wav_commands/TURN ON THE RADIO DJORDJE 1.wav'
+# visualize_spectrogram(primer_datoteke)
