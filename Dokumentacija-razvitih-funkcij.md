@@ -118,7 +118,6 @@ S pretvorbo `.wav` datoteke v spektrogram dejansko ustvarimo "sliko zvoka", ki j
   <img src="images/3d_model3.png" alt="Render notranjih komponent 3D modela"/>
   <br/>
   <em>Slika: Renderiran 3D model nosilca za telefon (notranje komponente)</em>
-  <br/>
 </div>
 
 *   **Koda modela:**
