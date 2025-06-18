@@ -53,3 +53,19 @@ Sistem mora biti sposoben prepoznati in izvesti naslednje glasovne ukaze poobla�
 *   **Programska oprema:** Python 3.8+, Git, **odjemalec ZeroTier One**, posrednik MQTT (npr. Mosquitto).
 *   **Račun Spotify:** Potreben je račun Spotify.
 *   **Poverilnice za Spotify API:** Veljavna podatka `client_id` in `client_secret` iz nadzorne plošče za razvijalce Spotify.
+
+---
+
+## 3. Zaključek
+
+Projekt EchoDrive uspešno demonstrira izvedljivost porazdeljenega sistema za glasovno upravljanje v avtomobilskem okolju. Z uporabo dveh ločenih nevronskih mrež smo dosegli tako prepoznavanje ukazov kot tudi identifikacijo govorca, kar povečuje varnost in uporabnost sistema. Integracija s storitvami, kot sta Spotify in Google Maps, kaže na praktično vrednost projekta. Arhitektura, ki temelji na MQTT in ZeroTier, zagotavlja robustnost in prilagodljivost sistema.
+
+## 4. Možnosti za prihodnji razvoj
+
+Projekt postavlja odlične temelje za nadaljnje izboljšave:
+
+*   **Obdelava v realnem času:** Namesto ročnega nalaganja datotek bi lahko sistem nadgradili tako, da `reciever.py` samodejno sproži obdelavo v `vse_gui.py`, kar bi omogočilo takojšen odziv.
+*   **Razširitev nabora ukazov:** Dodajanje novih ukazov, kot so iskanje določene pesmi na Spotifyju, klicanje kontaktov ali pošiljanje sporočil.
+*   **Izboljšanje odpornosti na hrup:** Učenje modelov na podatkih, posnetih v realnem avtomobilskem okolju z različnimi stopnjami hrupa v ozadju.
+*   **Razvoj mobilne aplikacije:** Namesto `tkinter` GUI-ja za pošiljanje bi lahko razvili namensko mobilno aplikacijo za Android/iOS, ki bi poenostavila uporabo.
+*   **Podpora za več jezikov:** Sistem bi lahko razširili za prepoznavanje ukazov v različnih jezikih.
