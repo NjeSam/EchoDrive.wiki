@@ -1,6 +1,6 @@
 ### Strani dokumentacije
 
-*   [[Home | Specifikacije projekta]]
-*   [[Installation-and-Login-Instructions | Navodila za namestitev]]
-*   [[Key-Use-Cases | Ključni primeri uporabe]]
-*   [[Documentation-of-Developed-Features | Tehnična dokumentacija]]
+*   [[Specifikacije projekta | Home]]
+*   [[Navodila za namestitev in prijavo | Navodila za namestitev in prijavo]]
+*   [[Ključni primeri uporabe | Ključni primeri uporabe]]
+*   [[Dokumentacija razvitih funkcij | Dokumentacija razvitih funkcij]]
