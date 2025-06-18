@@ -12,14 +12,25 @@ Melov spektrogram je 2D vizualna predstavitev zvoka.
 
 S pretvorbo `.wav` datoteke v spektrogram dejansko ustvarimo "sliko zvoka", ki jo nato lahko uporabimo za učenje naših modelov.
 
-![Primer Melovega spektrograma 1](images/spektrogram1.png)
-*Slika: Primer Melovega spektrograma za izgovorjeno besedo.*
+<div align="center">
+  <img src="images/spektrogram1.png" alt="Primer Melovega spektrograma 1"/>
+  <br/>
+  <em>Slika: Primer Melovega spektrograma za izgovorjeno besedo (Uporabnik Đorđe)</em>
+</div>
 
-![Primer Melovega spektrograma 2](images/spektrogram2.png)
-*Slika: Primer Melovega spektrograma za izgovorjeno besedo.*
+<div align="center">
+  <br/>
+  <img src="images/spektrogram2.png" alt="Primer Melovega spektrograma 2"/>
+  <br/>
+  <em>Slika: Primer Melovega spektrograma za izgovorjeno besedo (Uporabnik Njegoš)</em>
+</div>
 
-![Primer Melovega spektrograma 3](images/spektrogram3.png)
-*Slika: Primer Melovega spektrograma za izgovorjeno besedo.*
+<div align="center">
+  <br/>
+  <img src="images/spektrogram3.png" alt="Primer Melovega spektrograma 3"/>
+  <br/>
+  <em>Slika: Primer Melovega spektrograma za izgovorjeno besedo (Uporabnik Lan)</em>
+</div>
 
 ---
 
@@ -38,6 +49,12 @@ S pretvorbo `.wav` datoteke v spektrogram dejansko ustvarimo "sliko zvoka", ki j
     *   **Izravnava:** `Flatten` pretvori 2D matriko značilnosti v 1D vektor.
     *   **Izhodna plast:** Dve `Dense` plasti delujeta kot klasifikator. Zadnja plast uporablja `softmax` aktivacijo, ki izračuna verjetnost za vsako od 12 kategorij ukazov.
 
+<div align="center">
+  <img src="images/trening.png" alt="Graf uspešnosti učenja modela za ukaze"/>
+  <br/>
+  <em>Slika: Uspešnost in izguba modela za prepoznavanje ukazov med učenjem. Graf prikazuje, kako se je natančnost modela (accuracy) povečevala, medtem ko se je napaka (loss) zmanjševala skozi epohe učenja</em>
+</div>
+
 ## 3. Model za prepoznavanje govorca (`neuronska_barve.py`)
 
 *   **Namen:** Identificirati, ali je govorec eden od pooblaščenih uporabnikov (`DJORDJE`, `LAN`, `NJEGOS`), in zavrniti neznane govorce.
@@ -47,6 +64,12 @@ S pretvorbo `.wav` datoteke v spektrogram dejansko ustvarimo "sliko zvoka", ki j
     *   **Prag zaupanja (`CONFIDENCE_THRESHOLD`):** Najvišja verjetnost napovedi mora biti nad določenim pragom (npr. 0.6).
     *   **Prag meje (`MARGIN_THRESHOLD`):** Razlika med verjetnostjo najboljše in druge najboljše napovedi mora biti dovolj velika.
     *   Če kateri od teh pogojev ni izpolnjen, je govorec označen kot **"NEPOZNATO"**, tudi če je model podal napoved.
+
+<div align="center">
+  <img src="images/trening2.png" alt="Graf uspešnosti učenja modela za govorce"/>
+  <br/>
+  <em>Slika: Uspešnost in izguba modela za prepoznavanje govorcev med učenjem. Podobno kot pri modelu za ukaze, graf prikazuje izboljšanje natančnosti in zmanjšanje napake skozi epohe</em>
+</div>
 
 ---
 
@@ -67,21 +90,35 @@ S pretvorbo `.wav` datoteke v spektrogram dejansko ustvarimo "sliko zvoka", ki j
 *   **Tehnologija:** `tkinter` za GUI, `Pillow` za prikaz slik/GIF-ov, `spotipy` za Spotify API.
 *   **Potek dela:** Uporabnik ročno naloži `.wav` datoteko. Aplikacija zažene oba modela, prikaže rezultate (ukaz in govorca) ter izvede dejanje (npr. `webbrowser.open("https://www.google.com/maps")`).
 
-![Glavni GUI aplikacije](images/app_gui.png)
-*Slika: Glavni uporabniški vmesnik aplikacije EchoDrive.*
+<div align="center">
+  <img src="images/app_gui.png" alt="Glavni GUI aplikacije"/>
+  <br/>
+  <em>Slika: Glavni uporabniški vmesnik aplikacije EchoDrive</em>
+</div>
 
 ### 3D natisnjen nosilec za telefon (OpenSCAD)
 *   **Namen:** Za projekt smo oblikovali tudi fizično komponento – nosilec za telefon, ki se pritrdi na zračnik avtomobila. To omogoča stabilno namestitev naprave, na kateri teče odjemalska aplikacija `sender.py`.
 *   **Dizajn:** Model je parametričen in animiran v OpenSCAD. Vsebuje mehanizem s vzmetjo in vrtljivim zglobom.
 
-![Render 3D modela kot nima telefona](images/3d_model1.png)
-*Slika: Renderiran 3D model nosilca za telefon kot nima telefona*
+<div align="center">
+  <img src="images/3d_model1.png" alt="Render 3D modela kot nima telefona"/>
+  <br/>
+  <em>Slika: Renderiran 3D model nosilca za telefon kot nima telefona</em>
+</div>
 
-![Render 3D modela kot ima telefona](images/3d_model2.png)
-*Slika: Renderiran 3D model nosilca za telefon ima telefona*
+<div align="center">
+  <br/>
+  <img src="images/3d_model2.png" alt="Render 3D modela kot ima telefona"/>
+  <br/>
+  <em>Slika: Renderiran 3D model nosilca za telefon ima telefona</em>
+</div>
 
-![Render notranjih komponent 3D modela](images/3d_model3.png)
-*Slika: Renderiran 3D model nosilca za telefon (notranje komponente)*
+<div align="center">
+  <br/>
+  <img src="images/3d_model3.png" alt="Render notranjih komponent 3D modela"/>
+  <br/>
+  <em>Slika: Renderiran 3D model nosilca za telefon (notranje komponente)</em>
+</div>
 
 *   **Koda modela:**
     ```scad
